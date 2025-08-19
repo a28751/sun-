@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sun Lab - Illuminating Minds with Solar Energy</title>
+    <link rel="icon" href="https://cdn-icons-png.flaticon.com/512/481/481873.png" type="image/png" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&display=swap" rel="stylesheet" />
+    <!-- Leaflet for district mapping -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #f8fafc 0%, #fff1e0 100%);
+        }
+        .hero-bg {
+            background-image: linear-gradient(rgba(245,158,11,0.7), rgba(8,47,73,0.7)),
+            url('https://images.unsplash.com/photo-1464983953574-0892a716854b?auto=format&fit=crop&w=1600&q=80');
+            background-size: cover;
+            background-position: center;
+        }
+        .nav-link {
+            @apply px-3 py-2 rounded-md text-base font-medium text-slate-700 hover:bg-amber-500 hover:text-white transition-colors;
+        }
+        .nav-link.active {
+            @apply bg-amber-500 text-white;
+        }
+        .page {
+            display: none;
+        }
+        .page.active {
+            display: block;
+        }
+        .fade-in {
+            animation: fadeIn 0.6s;
+        }
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(18px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .modal-bg {
+            background: rgba(30, 41, 59, 0.8);
+            backdrop-filter: blur(1.5px);
+        }
+        .carousel-fade {
+            transition: opacity 0.5s ease-in-out;
+        }
+        #map { height: 500px; border-radius: 0.75rem; margin-bottom: 2rem; border: 1px solid #e2e8f0; z-index: 10;}
+        .score-table th, .score-table td {
+            border-bottom: 1px solid #e2e8f0;
+            padding: 0.5rem 1rem;
+        }
+        .score-table th {
+            background: #fef9c3;
+        }
+        .score-table tr:last-child td {
+            border-bottom: none;
+        }
+        .score-phase1 { background: #fef3c7 }
+        .score-phase2 { background: #e0f2fe }
+        .score-phase3 { background: #d1fae5 }
+        .score-special { background: #f3f4f6 }
+        .leaflet-popup-content { font-size: 1rem; }
+        .map-legend { font-size: 0.95rem; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+    <!-- Header & Navigation -->
+    <header class="bg-white/80 backdrop-blur-lg sticky top-0 z-50 shadow-sm">
+        <nav class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center">
+                    <a href="#home" class="flex-shrink-0 flex items-center space-x-2 nav-trigger">
+                        <img
+                            src="https://cdn-icons-png.flaticon.com/512/481/481873.png"
+                            class="h-8 w-8"
+                            alt="Sun Lab Logo"
+                            loading="lazy"
+                        />
+                        <span class="text-xl font-extrabold text-amber-600 tracking-tight">Sun Lab</span>
+                    </a>
+                </div>
+                <div class="hidden md:block">
+                    <div class="ml-10 flex items-baseline space-x-4">
+                        <a href="#home" class="nav-link active nav-trigger">Home</a>
+                        <a href="#learn" class="nav-link nav-trigger">Learn</a>
+                        <a href="#schemes" class="nav-link nav-trigger">Schemes</a>
+                        <a href="#programs" class="nav-link nav-trigger">Programs</a>
+                        <a href="#roadmap" class="nav-link nav-trigger">Roadmap</a>
+                        <a href="#about" class="nav-link nav-trigger">About Us</a>
+                        <a href="#contact" class="nav-link nav-trigger">Contact</a>
+                    </div>
+                </div>
+                <div class="-mr-2 flex md:hidden">
+                    <button
+                        type="button"
+                        id="mobile-menu-button"
+                        class="bg-white inline-flex items-center justify-center p-2 rounded-md text-slate-500 hover:text-slate-800 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-amber-500"
+                        aria-label="Open main menu"
+                    >
+                        <svg class="block h-6 w-6" id="hamburger-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+                        </svg>
+                        <svg class="hidden h-6 w-6" id="close-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </nav>
+        <div class="md:hidden hidden" id="mobile-menu">
+            <div class="px-2 pt-2 pb-3 space-y-1 sm:px-3">
+                <a href="#home" class="nav-link block active nav-trigger">Home</a>
+                <a href="#learn" class="nav-link block nav-trigger">Learn</a>
+                <a href="#schemes" class="nav-link block nav-trigger">Schemes</a>
+                <a href="#programs" class="nav-link block nav-trigger">Programs</a>
+                <a href="#roadmap" class="nav-link block nav-trigger">Roadmap</a>
+                <a href="#about" class="nav-link block nav-trigger">About Us</a>
+                <a href="#contact" class="nav-link block nav-trigger">Contact</a>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <!-- Home Page -->
+        <div id="home" class="page active fade-in">
+            <section class="hero-bg text-white">
+                <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-32 md:py-44 text-center">
+                    <h1 class="text-5xl md:text-7xl font-extrabold drop-shadow-lg tracking-tight">Illuminating the Future</h1>
+                    <p class="mt-4 max-w-2xl mx-auto text-lg md:text-2xl text-slate-100">
+                        Sun Lab spreads solar awareness and fosters sustainable literacy for communities everywhere.
+                    </p>
+                    <div class="mt-10 flex flex-col md:flex-row justify-center gap-4">
+                        <a href="#learn" class="nav-trigger bg-amber-500 text-white font-bold py-3 px-8 rounded-full hover:bg-amber-600 transition-transform hover:scale-105 shadow-lg">Start Learning</a>
+                        <a href="#programs" class="nav-trigger bg-white/30 text-white font-bold py-3 px-8 rounded-full hover:bg-white/50 transition-transform hover:scale-105 shadow-lg">Our Programs</a>
+                    </div>
+                </div>
+            </section>
+            <section id="stats-section" class="py-10 sm:py-16 bg-gradient-to-r from-amber-50 to-sky-50 text-center">
+                <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-8">
+                        <div>
+                            <div class="text-4xl font-extrabold text-amber-600" id="stat-students" data-target="650">0</div>
+                            <div class="text-md text-slate-500">Students Impacted</div>
+                        </div>
+                        <div>
+                            <div class="text-4xl font-extrabold text-sky-500" id="stat-workshops" data-target="42">0</div>
+                            <div class="text-md text-slate-500">Workshops Conducted</div>
+                        </div>
+                        <div>
+                            <div class="text-4xl font-extrabold text-emerald-500" id="stat-kits" data-target="18">0</div>
+                            <div class="text-md text-slate-500">Educator Kits Distributed</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <section class="py-16 sm:py-24 bg-white text-center">
+                <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-4xl">
+                    <h2 class="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl mb-6">Our Mission</h2>
+                    <p class="mt-4 max-w-3xl mx-auto text-lg text-slate-600">
+                        Empowering individuals and communities with knowledge and tools to harness the power of the sun, creating a brighter, cleaner, and more equitable energy future for all.
+                    </p>
+                    <div class="mt-12 grid grid-cols-1 md:grid-cols-3 gap-8 text-left">
+                        <div class="bg-slate-50 p-8 rounded-lg shadow-sm hover:shadow-md transition">
+                            <div class="flex items-center justify-center h-12 w-12 rounded-md bg-amber-500 text-white">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                            </div>
+                            <h3 class="mt-5 text-lg font-semibold text-slate-900">Educate</h3>
+                            <p class="mt-2 text-base text-slate-600">
+                                Accessible, high-quality educational resources on solar energy technology and its benefits.
+                            </p>
+                        </div>
+                        <div class="bg-slate-50 p-8 rounded-lg shadow-sm hover:shadow-md transition">
+                            <div class="flex items-center justify-center h-12 w-12 rounded-md bg-amber-500 text-white">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                            </div>
+                            <h3 class="mt-5 text-lg font-semibold text-slate-900">Engage</h3>
+                            <p class="mt-2 text-base text-slate-600">
+                                Hands-on literacy programs and workshops that bring solar science to life in communities.
+                            </p>
+                        </div>
+                        <div class="bg-slate-50 p-8 rounded-lg shadow-sm hover:shadow-md transition">
+                            <div class="flex items-center justify-center h-12 w-12 rounded-md bg-amber-500 text-white">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2h1a2 2 0 002-2v-1a2 2 0 012-2h1.945M7.75 4l.25-1.5M16.25 4l-.25-1.5M12 4.75c-1.036 0-1.875.84-1.875 1.875v.25c0 1.035.84 1.875 1.875 1.875s1.875-.84 1.875-1.875v-.25C13.875 5.59 13.036 4.75 12 4.75z"/></svg>
+                            </div>
+                            <h3 class="mt-5 text-lg font-semibold text-slate-900">Inspire</h3>
+                            <p class="mt-2 text-base text-slate-600">
+                                Inspiring the next generation of innovators and leaders in the renewable energy sector.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <section class="py-14 bg-gradient-to-br from-amber-50 via-white to-sky-50">
+                <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+                    <h2 class="text-2xl font-bold text-center text-slate-800 mb-8">What People Say</h2>
+                    <div class="max-w-2xl mx-auto relative">
+                        <div id="testimonial-carousel" class="carousel-fade rounded-xl bg-white shadow-lg p-8 min-h-[160px] flex flex-col justify-center items-center text-center">
+                            <!-- Testimonial content will be injected here -->
+                        </div>
+                        <button id="prev-testimonial" class="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-12 bg-white hover:bg-amber-200 rounded-full p-2 shadow-md transition">
+                            <svg class="h-6 w-6 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
+                        </button>
+                        <button id="next-testimonial" class="absolute right-0 top-1/2 -translate-y-1/2 translate-x-12 bg-white hover:bg-amber-200 rounded-full p-2 shadow-md transition">
+                            <svg class="h-6 w-6 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Learn Page -->
+        <div id="learn" class="page fade-in">
+            <section class="py-16 sm:py-24">
+                <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+                    <div class="text-center">
+                        <h2 class="text-base font-semibold text-amber-600 tracking-wide uppercase">Education Hub</h2>
+                        <p class="mt-1 text-4xl font-extrabold text-slate-900 sm:text-5xl sm:tracking-tight lg:text-6xl">Explore Solar Energy</p>
+                        <p class="max-w-xl mt-5 mx-auto text-xl text-slate-500">From basics to advanced tech, find everything you need to know about the power of the sun.</p>
+                    </div>
+                    <div class="mt-12 grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+                        <div class="bg-white rounded-lg shadow-md overflow-hidden transform hover:-translate-y-1 transition-all duration-300 cursor-pointer learn-card" data-learn="solar-basics"><div class="p-8"><h3 class="text-xl font-bold text-slate-900 flex items-center">Solar Basics 101<span id="badge-solar-basics" class="ml-2 text-xs bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full hidden">Completed</span></h3><p class="mt-3 text-base text-slate-600">What is solar energy? How do solar panels work? Start with the fundamentals.</p><span class="mt-6 inline-block text-amber-600 font-semibold hover:text-amber-800">Learn More &rarr;</span></div></div>
+                        <div class="bg-white rounded-lg shadow-md overflow-hidden transform hover:-translate-y-1 transition-all duration-300 cursor-pointer learn-card" data-learn="solar-tech"><div class="p-8"><h3 class="text-xl font-bold text-slate-900 flex items-center">Types of Solar Tech<span id="badge-solar-tech" class="ml-2 text-xs bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full hidden">Completed</span></h3><p class="mt-3 text-base text-slate-600">Photovoltaic, CSP, and solar thermal systems. See differences and uses.</p><span class="mt-6 inline-block text-amber-600 font-semibold hover:text-amber-800">Discover Tech &rarr;</span></div></div>
+                        <div class="bg-white rounded-lg shadow-md overflow-hidden transform hover:-translate-y-1 transition-all duration-300 cursor-pointer learn-card" data-learn="env-impact"><div class="p-8"><h3 class="text-xl font-bold text-slate-900 flex items-center">Environmental Impact<span id="badge-env-impact" class="ml-2 text-xs bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full hidden">Completed</span></h3><p class="mt-3 text-base text-slate-600">How solar energy reduces carbon footprints and helps the planet.</p><span class="mt-6 inline-block text-amber-600 font-semibold hover:text-amber-800">See the Impact &rarr;</span></div></div>
+                        <div class="bg-white rounded-lg shadow-md overflow-hidden transform hover:-translate-y-1 transition-all duration-300 cursor-pointer learn-card" data-learn="diy-projects"><div class="p-8"><h3 class="text-xl font-bold text-slate-900 flex items-center">DIY Solar Projects<span id="badge-diy-projects" class="ml-2 text-xs bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full hidden">Completed</span></h3><p class="mt-3 text-base text-slate-600">Find simple, fun projects for students and hobbyists to build.</p><span class="mt-6 inline-block text-amber-600 font-semibold hover:text-amber-800">Start Building &rarr;</span></div></div>
+                        <div class="bg-white rounded-lg shadow-md overflow-hidden transform hover:-translate-y-1 transition-all duration-300 cursor-pointer learn-card" data-learn="solar-powerbank">
+                          <div class="p-8">
+                            <h3 class="text-xl font-bold text-slate-900 flex items-center">
+                              DIY Solar Power Bank
+                              <span id="badge-solar-powerbank" class="ml-2 text-xs bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full hidden">Completed</span>
+                            </h3>
+                            <p class="mt-3 text-base text-slate-600">
+                              Build your own portable solar charger for phones and small devices. Great for travel, emergencies, and learning how solar energy is stored and used!
+                            </p>
+                            <span class="mt-6 inline-block text-amber-600 font-semibold hover:text-amber-800">See Instructions &rarr;</span>
+                          </div>
+                        </div>
+                        <div class="bg-white rounded-lg shadow-md overflow-hidden transform hover:-translate-y-1 transition-all duration-300 cursor-pointer learn-card" data-learn="solar-economics"><div class="p-8"><h3 class="text-xl font-bold text-slate-900 flex items-center">Solar Economics<span id="badge-solar-economics" class="ml-2 text-xs bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full hidden">Completed</span></h3><p class="mt-3 text-base text-slate-600">Understand costs, incentives, and ROI for solar installations.</p><span class="mt-6 inline-block text-amber-600 font-semibold hover:text-amber-800">Analyze Costs &rarr;</span></div></div>
+                        <div class="bg-white rounded-lg shadow-md overflow-hidden transform hover:-translate-y-1 transition-all duration-300 cursor-pointer learn-card" data-learn="future-solar"><div class="p-8"><h3 class="text-xl font-bold text-slate-900 flex items-center">The Future of Solar<span id="badge-future-solar" class="ml-2 text-xs bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full hidden">Completed</span></h3><p class="mt-3 text-base text-slate-600">New materials, research, and the future of solar-powered grids.</p><span class="mt-6 inline-block text-amber-600 font-semibold hover:text-amber-800">Look Ahead &rarr;</span></div></div>
+                    </div>
+                </div>
+            </section>
+            
+            <section class="py-12 bg-gradient-to-br from-white via-amber-50 to-emerald-50">
+              <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-4xl">
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-emerald-700 mb-4 text-center">Solar Applications in Agriculture & Daily Life</h2>
+                <p class="mb-8 text-center text-lg text-slate-700 max-w-2xl mx-auto">
+                  Beyond lighting and power, solar energy enables practical solutions in homes, farms, and communities. See how innovative solar products are making a difference!
+                </p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                  <div class="bg-white rounded-lg shadow p-6 flex flex-col">
+                    <div class="flex items-center mb-3">
+                      <img src="https://cdn-icons-png.flaticon.com/512/4349/4349152.png" alt="Crop Dryer" class="w-10 h-10 mr-3">
+                      <h3 class="text-lg font-bold text-amber-700">Solar Crop Dryer</h3>
+                    </div>
+                    <p class="mb-2 text-slate-700">Dries grains, fruits, or vegetables using sun-heated air. Reduces spoilage, improves quality, and saves on fuel costs. Used by farmers to preserve produce after harvest.</p>
+                  </div>
+                  <div class="bg-white rounded-lg shadow p-6 flex flex-col">
+                    <div class="flex items-center mb-3">
+                      <img src="https://cdn-icons-png.flaticon.com/512/4058/4058876.png" alt="Solar Cooler" class="w-10 h-10 mr-3">
+                      <h3 class="text-lg font-bold text-sky-700">Solar Cooler</h3>
+                    </div>
+                    <p class="mb-2 text-slate-700">Uses solar panels to power fans or Peltier coolers for storing vegetables, medicines, or drinks in remote areas, without grid electricity.</p>
+                  </div>
+                  <div class="bg-white rounded-lg shadow p-6 flex flex-col">
+                    <div class="flex items-center mb-3">
+                      <img src="https://cdn-icons-png.flaticon.com/512/2072/2072130.png" alt="Seed Sterilizer" class="w-10 h-10 mr-3">
+                      <h3 class="text-lg font-bold text-emerald-700">Solar Seed Sterilizer</h3>
+                    </div>
+                    <p class="mb-2 text-slate-700">Sterilizes seeds using controlled solar heat, reducing pests and diseases and improving germination rates for the next crop cycle.</p>
+                  </div>
+                  <div class="bg-white rounded-lg shadow p-6 flex flex-col">
+                    <div class="flex items-center mb-3">
+                      <img src="https://cdn-icons-png.flaticon.com/512/1242/1242316.png" alt="Other Uses" class="w-10 h-10 mr-3">
+                      <h3 class="text-lg font-bold text-indigo-700">Other Solar Solutions</h3>
+                    </div>
+                    <ul class="list-disc ml-6 text-slate-700">
+                      <li>Solar water pumps for irrigation</li>
+                      <li>Solar lanterns and street lights</li>
+                      <li>Solar water heaters for homes/schools</li>
+                      <li>Solar-powered food processors, rice hullers, and more!</li>
+                    </ul>
+                  </div>
+                </div>
+                <div class="text-center mt-8">
+                  <span class="inline-block bg-amber-100 text-amber-700 text-sm px-4 py-2 rounded-full font-semibold">
+                    Want to see a solar solution in action? <a href="#contact" class="underline text-amber-700 hover:text-amber-900 nav-trigger">Contact us for demos or details!</a>
+                  </span>
+                </div>
+              </div>
+            </section>
+
+            <section id="videos" class="py-16 bg-gradient-to-br from-amber-50 via-white to-sky-50">
+                <div class="container mx-auto px-4 sm:px-8">
+                    <h2 class="text-3xl font-extrabold text-slate-900 text-center mb-8">Solar Learning Videos</h2>
+                    <div class="grid md:grid-cols-3 gap-8">
+                        <div class="bg-white rounded-xl shadow-lg p-4 flex flex-col items-center hover:shadow-2xl transition cursor-pointer" onclick="openVideoModal('https://www.youtube.com/embed/4wJJtDgHE3I')"><img src="https://img.youtube.com/vi/4wJJtDgHE3I/hqdefault.jpg" alt="Solar Basics" class="rounded mb-4 w-full aspect-video object-cover" /><div class="font-semibold text-slate-800 mb-1 text-center">Solar Basics & Govt Schemes</div><div class="text-xs text-slate-500 text-center">How solar works, subsidies explained (Hindi/Telugu/English)</div></div>
+                        <div class="bg-white rounded-xl shadow-lg p-4 flex flex-col items-center hover:shadow-2xl transition cursor-pointer" onclick="openVideoModal('https://www.youtube.com/embed/1kUE0BZtTRc')"><img src="https://img.youtube.com/vi/1kUE0BZtTRc/hqdefault.jpg" alt="Workshop Demo" class="rounded mb-4 w-full aspect-video object-cover" /><div class="font-semibold text-slate-800 mb-1 text-center">DIY School Workshop Demo</div><div class="text-xs text-slate-500 text-center">Classroom hands-on solar project, kids build & learn</div></div>
+                        <div class="bg-white rounded-xl shadow-lg p-4 flex flex-col items-center hover:shadow-2xl transition cursor-pointer" onclick="openVideoModal('https://www.youtube.com/embed/9xKq0I3pVXE')">
+                          <img src="https://img.youtube.com/vi/9xKq0I3pVXE/hqdefault.jpg" alt="DIY Solar Power Bank" class="rounded mb-4 w-full aspect-video object-cover" />
+                          <div class="font-semibold text-slate-800 mb-1 text-center">DIY Solar Power Bank</div>
+                          <div class="text-xs text-slate-500 text-center">Build a solar charger for phones and gadgets</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Schemes Page -->
+         <div id="schemes" class="page fade-in">
+            <section class="py-16 bg-white">
+                <div class="container mx-auto px-4 sm:px-8 max-w-2xl">
+                    <h2 class="text-3xl font-extrabold text-slate-900 text-center mb-8">Government Solar Schemes</h2>
+                    <div class="space-y-4">
+                        <div class="border rounded-lg shadow cursor-pointer bg-amber-50" onclick="toggleScheme('card1')"><div class="flex items-center justify-between p-4"><div class="flex items-center gap-3"><span class="bg-amber-200 p-2 rounded-full"><svg class="w-6 h-6 text-amber-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg></span><span class="font-bold text-amber-800">PM Surya Ghar Yojana</span></div><svg id="chevron-card1" class="w-6 h-6 text-amber-800 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg></div><div class="px-4 pb-4 hidden" id="body-card1"><div class="text-slate-700 mb-2">Subsidy for rooftop solar panels on homes.</div><ul class="list-disc ml-5 text-slate-600 text-sm"><li>Up to ₹78,000 subsidy for 3kW</li><li>Online application, Aadhaar linked</li><li>Free for eligible BPL households</li><li><a href="https://pmsuryaghar.gov.in" target="_blank" class="text-amber-600 underline">Official Site</a></li></ul></div></div>
+                        <div class="border rounded-lg shadow cursor-pointer bg-sky-50" onclick="toggleScheme('card2')"><div class="flex items-center justify-between p-4"><div class="flex items-center gap-3"><span class="bg-sky-200 p-2 rounded-full"><svg class="w-6 h-6 text-sky-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10m-2 5a8.003 8.003 0 015.657-5.657m-8.357 2.343a8 8 0 0110-10l3.343 3.343-3 3"></path></svg></span><span class="font-bold text-sky-800">KUSUM Yojana (Farmers)</span></div><svg id="chevron-card2" class="w-6 h-6 text-sky-800 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg></div><div class="px-4 pb-4 hidden" id="body-card2"><div class="text-slate-700 mb-2">Solar pumps and grid-connected plants for farmers.</div><ul class="list-disc ml-5 text-slate-600 text-sm"><li>Up to 60% subsidy on solar pumps</li><li>Sell extra power to the grid</li><li>Water & energy security</li><li><a href="https://mnre.gov.in/solar/schemes/" target="_blank" class="text-sky-600 underline">More Info</a></li></ul></div></div>
+                        <div class="border rounded-lg shadow cursor-pointer bg-emerald-50" onclick="toggleScheme('card3')"><div class="flex items-center justify-between p-4"><div class="flex items-center gap-3"><span class="bg-emerald-200 p-2 rounded-full"><svg class="w-6 h-6 text-emerald-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg></span><span class="font-bold text-emerald-800">State Solar Programs</span></div><svg id="chevron-card3" class="w-6 h-6 text-emerald-800 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg></div><div class="px-4 pb-4 hidden" id="body-card3"><div class="text-slate-700 mb-2">Extra support for rural homes, schools, SHGs in many states.</div><ul class="list-disc ml-5 text-slate-600 text-sm"><li>Special incentives for rural, tribal areas</li><li>Loans, grants for group projects</li><li>Sun Lab helps with paperwork & awareness</li></ul></div></div>
+                    </div>
+                    <div class="text-center mt-8"><a href="#contact" class="nav-trigger inline-block bg-amber-500 text-white font-semibold px-6 py-2 rounded-full hover:bg-amber-600 transition">Need help applying? Contact Sun Lab!</a></div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Programs Page -->
+        <div id="programs" class="page fade-in">
+            <section class="py-16 sm:py-24 bg-white">
+                <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+                    <div class="text-center">
+                        <h2 class="text-2xl sm:text-3xl md:text-4xl font-extrabold text-amber-600 tracking-wide uppercase mb-2">Our Initiatives</h2>
+                        <p class="mt-1 text-4xl font-extrabold text-slate-900 sm:text-5xl sm:tracking-tight lg:text-6xl">Community Programs</p>
+                        <p class="max-w-xl mt-5 mx-auto text-xl text-slate-500">Hands-on learning for all ages. Our programs are engaging, informative, and accessible.</p>
+                    </div>
+                    <div class="mt-16 space-y-16">
+                        <div class="flex flex-col md:flex-row items-center gap-8 md:gap-12 program-card cursor-pointer" data-program="workshops">
+                            <div class="md:w-1/2">
+                                <img src="https://user-gen-media-assets.s3.amazonaws.com/gpt4o_images/1f2da64d-c99f-4ae9-83c4-76031062ebe3.png" alt="Students building solar gadgets" class="rounded-lg shadow-lg w-full" loading="lazy" />
+                            </div>
+                            <div class="md:w-1/2">
+                                <h3 class="text-2xl font-bold text-slate-900">Solar Innovators Workshops</h3>
+                                <p class="mt-4 text-lg text-slate-600">Workshops for students to build solar-powered gadgets, fostering STEM and renewable energy interest.</p>
+                                <span class="mt-6 inline-block bg-amber-500 text-white font-bold py-3 px-6 rounded-lg hover:bg-amber-600 transition-colors">See Details</span>
+                            </div>
+                        </div>
+                        <div class="flex flex-col md:flex-row-reverse items-center gap-8 md:gap-12 program-card cursor-pointer" data-program="energy-fairs">
+                            <div class="md:w-1/2">
+                                <img src="https://imagef2.promeai.pro/process/do/5c43a27661ed34e7c9e73cc2494cb929.webp?sourceUrl=/g/p/gallery/publish/2025/04/13/b6ba25f969a2481d843d6ece9a963546.jpg&x-oss-process=image/resize,w_500,h_500/format,webp&sign=248ad48b887776b9e9191539b995fa2a" alt="Community fair with solar exhibits" class="rounded-lg shadow-lg w-full" loading="lazy" />
+                            </div>
+                            <div class="md:w-1/2">
+                                <h3 class="text-2xl font-bold text-slate-900">Energy Fairs for All</h3>
+                                <p class="mt-4 text-lg text-slate-600">Community fairs with interactive exhibits, expert talks, and solar tech demos. Fun for the whole family.</p>
+                                <span class="mt-6 inline-block bg-amber-500 text-white font-bold py-3 px-6 rounded-lg hover:bg-amber-600 transition-colors">See Details</span>
+                            </div>
+                        </div>
+                        <div class="flex flex-col md:flex-row items-center gap-8 md:gap-12 program-card cursor-pointer" data-program="educator-kits">
+                            <div class="md:w-1/2">
+                                <img src="https://images.unsplash.com/photo-1432888498266-38ffec3eaf0a?auto=format&fit=crop&w=600&q=80" alt="Sun-in-a-Box Educator Kit with solar panels and classroom" class="rounded-lg shadow-lg w-full" loading="lazy" />
+                            </div>
+                            <div class="md:w-1/2">
+                                <h3 class="text-2xl font-bold text-slate-900">"Sun-in-a-Box" Educator Kits</h3>
+                                <p class="mt-4 text-lg text-slate-600">Comprehensive kits for teachers: lesson plans, materials, and mini solar panels for classrooms.</p>
+                                <span class="mt-6 inline-block bg-amber-500 text-white font-bold py-3 px-6 rounded-lg hover:bg-amber-600 transition-colors">See Details</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Roadmap Page (UPDATED) -->
+        <div id="roadmap" class="page fade-in">
+             <main class="max-w-5xl mx-auto px-4 sm:px-8 py-8">
+                <h1 class="text-3xl md:text-4xl font-extrabold text-amber-700 mb-3 text-center">Sun Lab – Telangana Solar Priority Map <span class="text-lg text-slate-400 font-normal">(2025, Advanced)</span></h1>
+                <p class="text-center text-slate-600 mb-8 text-lg max-w-2xl mx-auto">Districts are shaded by rollout phase. Click on any district to see its solar potential and plan.</p>
+
+                <!-- INTERACTIVE MAP -->
+                <div id="map"></div>
+
+                <!-- RANKING METHODOLOGY -->
+                 <section class="mb-8">
+                    <h2 class="text-xl font-semibold mb-2 text-slate-700">How we ranked districts</h2>
+                    <p class="mb-2">Each district was scored equally (1–5) on four factors (Max: 20 points total):</p>
+                    <ul class="list-disc ml-6 mb-2 text-slate-700">
+                        <li><b>Sunlight (GHI)</b> – Global Horizontal Irradiance from <span class="italic">World Bank / Solargis (2025)</span>.</li>
+                        <li><b>Agriculture & Irrigation Need</b> – More pumps = higher PM-KUSUM impact.</li>
+                        <li><b>Policy Momentum</b> – Recent tenders, TSREDCO/State projects.</li>
+                        <li><b>Rooftop Reach</b> – Urban/semi-urban buildings for visible success stories.</li>
+                    </ul>
+                    <p class="text-xs text-slate-400">Source: See full data sources at bottom.</p>
+                </section>
+
+                <!-- PHASE 1 -->
+                <section class="mb-6">
+                    <h2 class="text-2xl font-bold text-amber-600 mb-2">Phase 1 – High Visibility + High Agri Impact</h2>
+                    <p class="mb-3 text-slate-700">These districts combine strong solar resource, high agricultural pump potential, and recent policy traction.</p>
+                    <div class="overflow-x-auto">
+                        <table class="score-table min-w-full text-sm mb-2 rounded-lg">
+                            <thead>
+                                <tr>
+                                    <th>Rank</th>
+                                    <th>District</th>
+                                    <th>Why it’s here</th>
+                                    <th>Score (20)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="score-phase1">
+                                    <td>1</td>
+                                    <td class="font-bold">Mahabubnagar</td>
+                                    <td>GHI ~5.6 kWh/m²/day (2,047 kWh/m²/year); large rural pump base; Mar 2025 TSREDCO 200 kW rooftop tender in Gadwal; ideal for PM-KUSUM + school rooftops.</td>
+                                    <td>17</td>
+                                </tr>
+                                <tr class="score-phase1">
+                                    <td>2</td>
+                                    <td class="font-bold">Nalgonda</td>
+                                    <td>Plateau GHI ~5.5; high irrigation demand; Feb 2025 feeder solarization pilot; easy KUSUM adoption.</td>
+                                    <td>16</td>
+                                </tr>
+                                <tr class="score-phase1">
+                                    <td>3</td>
+                                    <td class="font-bold">Nagarkurnool</td>
+                                    <td>GHI ~5.6; many govt schools/hostels; Jan 2025 50 kW ZPHS rooftop install completed.</td>
+                                    <td>16</td>
+                                </tr>
+                                <tr class="score-phase1">
+                                    <td>4</td>
+                                    <td class="font-bold">Wanaparthy</td>
+                                    <td>Rural-heavy; GHI ~5.55; Dec 2024 100 kW municipal rooftop tender; strong fit for KUSUM demo plots.</td>
+                                    <td>15</td>
+                                </tr>
+                                <tr class="score-phase1">
+                                    <td>5</td>
+                                    <td class="font-bold">Ranga Reddy (Rural)</td>
+                                    <td>Mixed peri-urban/village; Nov 2024 Ibrahimpatnam IDOC rooftop success; administrative ease.</td>
+                                    <td>15</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- PHASE 2 -->
+                <section class="mb-6">
+                    <h2 class="text-2xl font-bold text-sky-600 mb-2">Phase 2 – Rooftop Scale + HQ Momentum</h2>
+                    <p class="mb-3 text-slate-700">Urban/semi-urban belts with active public rooftop installs and potential for school/PHC visibility.</p>
+                    <div class="overflow-x-auto">
+                        <table class="score-table min-w-full text-sm mb-2 rounded-lg">
+                            <thead>
+                                <tr>
+                                    <th>Rank</th>
+                                    <th>District</th>
+                                    <th>Why it’s here</th>
+                                    <th>Score (20)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="score-phase2">
+                                    <td>6</td>
+                                    <td class="font-bold">Sangareddy</td>
+                                    <td>GHI ~5.5; Tellapur municipality rooftop (2024) shows strong urban model; add schools & PHCs.</td>
+                                    <td>15</td>
+                                </tr>
+                                <tr class="score-phase2">
+                                    <td>7</td>
+                                    <td class="font-bold">Karimnagar</td>
+                                    <td>Town + rural belt; Aug 2024 60 kW rooftop at District Collectorate; dual rooftop & pump push.</td>
+                                    <td>15</td>
+                                </tr>
+                                <tr class="score-phase2">
+                                    <td>8</td>
+                                    <td class="font-bold">Nizamabad</td>
+                                    <td>GHI ~5.45; 2023 rooftop subsidy camps; balanced ag + urban reach.</td>
+                                    <td>14</td>
+                                </tr>
+                                <tr class="score-phase2">
+                                    <td>9</td>
+                                    <td class="font-bold">Khammam</td>
+                                    <td>GHI ~5.4; big farmer audience; July 2023 100 kW municipal rooftop operational.</td>
+                                    <td>14</td>
+                                </tr>
+                                <tr class="score-phase2">
+                                    <td>10</td>
+                                    <td class="font-bold">Vikarabad</td>
+                                    <td>Peri-urban schools; close to Hyderabad’s supply chain; Sept 2024 GP building rooftops installed.</td>
+                                    <td>13</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- PHASE 3 -->
+                <section class="mb-6">
+                    <h2 class="text-2xl font-bold text-emerald-600 mb-2">Phase 3 – Expanding North & East Belts</h2>
+                    <p class="mb-3 text-slate-700">Lower immediate visibility but strong rural coverage and medium-term adoption potential.</p>
+                    <div class="overflow-x-auto">
+                        <table class="score-table min-w-full text-sm mb-2 rounded-lg">
+                            <thead>
+                                <tr>
+                                    <th>Rank</th>
+                                    <th>District</th>
+                                    <th>Why it’s here</th>
+                                    <th>Score (20)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="score-phase3">
+                                    <td>11</td>
+                                    <td class="font-bold">Warangal (Hanumakonda/Warangal)</td>
+                                    <td>Big city rooftop potential; feeder demo villages planned (2025).</td>
+                                    <td>14</td>
+                                </tr>
+                                <tr class="score-phase3">
+                                    <td>12</td>
+                                    <td class="font-bold">Suryapet</td>
+                                    <td>Irrigation-heavy; farmer clubs & DISCOM KUSUM awareness already running.</td>
+                                    <td>13</td>
+                                </tr>
+                                <tr class="score-phase3">
+                                    <td>13</td>
+                                    <td class="font-bold">Kamareddy</td>
+                                    <td>GHI ~5.45; ag pump focus; can piggyback on Nizamabad efforts.</td>
+                                    <td>13</td>
+                                </tr>
+                                <tr class="score-phase3">
+                                    <td>14</td>
+                                    <td class="font-bold">Adilabad / Kumuram Bheem</td>
+                                    <td>Large rural spread; frame around replacing diesel pump spend.</td>
+                                    <td>12</td>
+                                </tr>
+                                <tr class="score-phase3">
+                                    <td>15</td>
+                                    <td class="font-bold">Bhadradri Kothagudem</td>
+                                    <td>Tribal schools + livelihood centres; pair with rooftop subsidy.</td>
+                                    <td>12</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- SPECIAL NOTE -->
+                <section class="mb-6">
+                    <h2 class="text-xl font-bold text-indigo-600 mb-2">Special Note – Hyderabad / Medchal</h2>
+                    <div class="overflow-x-auto">
+                        <table class="score-table min-w-full text-sm mb-2 rounded-lg">
+                            <thead>
+                                <tr>
+                                    <th>District</th>
+                                    <th>Strategy</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="score-special">
+                                    <td class="font-bold">Hyderabad / Medchal</td>
+                                    <td>Excellent for pure rooftop drives (RWAs, schools, colleges, hospitals) using the <em>National Rooftop Portal</em> subsidy (40% for 1–3 kW, 20% for 3–10 kW). Not a PM-KUSUM showcase, but great for <b>fast PR-friendly wins</b>.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- WHAT WE DO -->
+                <section class="mb-6">
+                    <h2 class="text-xl font-bold text-slate-800 mb-2">What We Do in Each District</h2>
+                    <div class="mb-2">
+                        <b>A) Schools & PHCs (Rooftop)</b>
+                        <ul class="list-disc ml-6 text-slate-700">
+                            <li>Install 2–3 demo rooftops (ZPHS, Model School, PHC).</li>
+                            <li>Display <em>bill before vs after</em> boards + live net-meter readouts.</li>
+                        </ul>
+                    </div>
+                    <div class="mb-2">
+                        <b>B) Farmers (PM-KUSUM)</b>
+                        <ul class="list-disc ml-6 text-slate-700">
+                            <li>Demo plots with 3–5 HP solar pumps; compare diesel/electric costs.</li>
+                            <li>Explain KUSUM Components A/B/C in simple Telugu with visuals.</li>
+                        </ul>
+                    </div>
+                    <div class="mb-2">
+                        <b>C) Local Govt & DISCOM Engagement</b>
+                        <ul class="list-disc ml-6 text-slate-700">
+                            <li>Reference local rooftop installs to build trust.</li>
+                            <li>Cite <em>TSERC orders</em> on KUSUM power procurement to show policy seriousness.</li>
+                        </ul>
+                    </div>
+                </section>
+
+                <!-- DATA SOURCES -->
+                <section class="mb-4">
+                    <div class="rounded bg-slate-100 p-4 text-sm border border-slate-200">
+                        <b>Data Sources:</b><br>
+                        <ul class="list-disc ml-6">
+                            <li><em>Global Solar Atlas, World Bank/Solargis (2025)</em> – GHI values.</li>
+                            <li><em>TSREDCO Tender Notices (2023–2025)</em> – Policy activity evidence.</li>
+                            <li><em>MNRE PM-KUSUM Progress Reports (Aug 2025)</em> – Scheme status.</li>
+                            <li><em>National Rooftop Solar Portal</em> – Subsidy details.</li>
+                        </ul>
+                    </div>
+                </section>
+            </main>
+        </div>
+
+        <!-- About Us Page -->
+        <div id="about" class="page fade-in">
+            <section class="py-16 sm:py-24">
+                <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-3xl mx-auto text-center">
+                    <h2 class="text-3xl font-extrabold text-slate-900 sm:text-4xl mb-6">About Us</h2>
+                    <div class="bg-gradient-to-br from-amber-50 via-white to-sky-50 p-8 md:p-12 rounded-lg shadow-lg text-left text-slate-700">
+                        <p class="text-lg">
+                            Founded in 2025 by passionate students at CVR College of Engineering, Sun Lab, driven by Team Nexus, began as a project to address the gap in public knowledge about renewables. What started with small workshops on campus has grown into a mission to empower our community with the knowledge to build a sustainable future. Our core belief: knowledge is power—and in this case, it's solar power.
+                        </p>
+                        <p class="mt-6 text-lg">
+                            From DIY solar training kits to hands-on community programs, we focus on turning awareness into action. By blending innovation, education, and grassroots engagement, we aim to create not just informed citizens, but active changemakers leading the renewable revolution.
+                        </p>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Contact Page -->
+        <div id="contact" class="page fade-in">
+            <section class="py-16 sm:py-24 bg-white"><div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto"><div class="text-center"><h2 class="text-3xl font-extrabold text-slate-900 sm:text-4xl">Get In Touch</h2><p class="mt-3 text-lg text-slate-600">Have questions, ideas, or want to partner with us? We'd love to hear from you.</p></div><div class="mt-12 grid grid-cols-1 lg:grid-cols-2 gap-16 items-start"><div class="text-slate-600 space-y-6"><h3 class="text-xl font-bold text-slate-800">Contact Information</h3><p>CVR College of Engineering, Hyderabad</p><p><a href="mailto:zade06079@gmail.com" class="hover:text-amber-600">zade06079@gmail.com</a></p><p><a href="tel:+919032188840" class="hover:text-amber-600">+91 9032188840</a></p></div><form name="contact" method="POST" data-netlify="true" class="space-y-6"><div class="grid grid-cols-1 gap-y-6 sm:grid-cols-2 sm:gap-x-8"><div><label for="first-name" class="block text-sm font-medium text-slate-700">First name</label><input type="text" name="first-name" id="first-name" autocomplete="given-name" class="py-3 px-4 block w-full shadow-sm focus:ring-amber-500 focus:border-amber-500 border-slate-300 rounded-md" /></div><div><label for="last-name" class="block text-sm font-medium text-slate-700">Last name</label><input type="text" name="last-name" id="last-name" autocomplete="family-name" class="py-3 px-4 block w-full shadow-sm focus:ring-amber-500 focus:border-amber-500 border-slate-300 rounded-md" /></div><div class="sm:col-span-2"><label for="email" class="block text-sm font-medium text-slate-700">Email</label><input id="email" name="email" type="email" autocomplete="email" class="py-3 px-4 block w-full shadow-sm focus:ring-amber-500 focus:border-amber-500 border-slate-300 rounded-md" /></div><div class="sm:col-span-2"><label for="message" class="block text-sm font-medium text-slate-700">Message</label><textarea id="message" name="message" rows="4" class="py-3 px-4 block w-full shadow-sm focus:ring-amber-500 focus:border-amber-500 border border-slate-300 rounded-md"></textarea></div><div class="sm:col-span-2"><button type="submit" class="w-full inline-flex items-center justify-center px-6 py-3 border border-transparent rounded-md shadow-sm text-base font-medium text-white bg-amber-600 hover:bg-amber-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-amber-500">Send Message</button></div></div></form></div></div></section>
+        </div>
+    </main>
+    
+    <!-- Modals -->
+    <div id="learn-modal" class="hidden fixed inset-0 modal-bg z-50 flex items-center justify-center"><div class="bg-white rounded-xl shadow-xl max-w-2xl w-full p-8 relative animate-fadeIn"><button id="close-learn-modal" class="absolute top-4 right-4 text-slate-500 hover:text-amber-600 text-2xl" aria-label="Close">&times;</button><h2 class="text-2xl font-bold mb-2" id="learn-modal-title"></h2><div id="learn-modal-video" class="mb-4"></div><div id="learn-modal-content" class="mb-4"></div><div id="learn-modal-quiz" class="mt-4"></div><div id="learn-modal-completed-badge" class="hidden mt-4 text-green-700 font-bold bg-green-100 px-3 py-1 rounded-full inline-block">Completed!</div></div></div>
+    <div id="video-modal" class="fixed inset-0 bg-black/80 z-50 hidden items-center justify-center" onclick="closeVideoModal()"><div class="bg-white rounded-lg max-w-2xl w-full p-4 relative" onclick="event.stopPropagation()"><button onclick="closeVideoModal()" class="absolute -top-2 -right-2 bg-white rounded-full p-1 text-slate-700 hover:text-amber-600 text-2xl leading-none">&times;</button><div class="aspect-w-16 aspect-h-9"><iframe id="video-iframe" class="w-full h-72 md:h-96 rounded" src="" frameborder="0" allowfullscreen allow="autoplay"></iframe></div></div></div>
+    <div id="program-modal" class="hidden fixed inset-0 modal-bg z-50 flex items-center justify-center"><div class="bg-white rounded-xl shadow-xl max-w-2xl w-full p-8 relative animate-fadeIn"><button id="close-program-modal" class="absolute top-4 right-4 text-slate-500 hover:text-amber-600 text-2xl" aria-label="Close">&times;</button><h2 class="text-2xl font-bold mb-2" id="program-modal-title"></h2><div id="program-modal-video" class="mb-4"></div><div id="program-modal-content" class="mb-4"></div></div></div>
+
+    <!-- Footer -->
+    <footer class="bg-slate-800 text-white">
+        <div class="container mx-auto py-12 px-4 sm:px-6 lg:px-8">
+             <div class="mt-12 border-t border-slate-700 pt-8">
+                <p class="text-base text-slate-400 text-center">&copy; <span id="copyright-year"></span> Sun Lab. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+<script>
+    // --- District Mapping Data and Functions ---
+    const districtData = {
+      "Mahabubnagar":  { phase: 1, rank: 1, score: 17, why: "GHI ~5.6 kWh/m²/day (2,047 kWh/m²/year); large rural pump base; Mar 2025 TSREDCO 200 kW rooftop tender in Gadwal; ideal for PM-KUSUM + school rooftops." },
+      "Nalgonda":      { phase: 1, rank: 2, score: 16, why: "Plateau GHI ~5.5; high irrigation demand; Feb 2025 feeder solarization pilot; easy KUSUM adoption." },
+      "Nagarkurnool":  { phase: 1, rank: 3, score: 16, why: "GHI ~5.6; many govt schools/hostels; Jan 2025 50 kW ZPHS rooftop install completed." },
+      "Wanaparthy":    { phase: 1, rank: 4, score: 15, why: "Rural-heavy; GHI ~5.55; Dec 2024 100 kW municipal rooftop tender; strong fit for KUSUM demo plots." },
+      "Ranga Reddy":   { phase: 1, rank: 5, score: 15, why: "Mixed peri-urban/village; Nov 2024 Ibrahimpatnam IDOC rooftop success; administrative ease." },
+      "Sangareddy":    { phase: 2, rank: 6, score: 15, why: "GHI ~5.5; Tellapur municipality rooftop (2024) shows strong urban model; add schools & PHCs." },
+      "Karimnagar":    { phase: 2, rank: 7, score: 15, why: "Town + rural belt; Aug 2024 60 kW rooftop at District Collectorate; dual rooftop & pump push." },
+      "Nizamabad":     { phase: 2, rank: 8, score: 14, why: "GHI ~5.45; 2023 rooftop subsidy camps; balanced ag + urban reach." },
+      "Khammam":       { phase: 2, rank: 9, score: 14, why: "GHI ~5.4; big farmer audience; July 2023 100 kW municipal rooftop operational." },
+      "Vikarabad":     { phase: 2, rank: 10, score: 13, why: "Peri-urban schools; close to Hyderabad’s supply chain; Sept 2024 GP building rooftops installed." },
+      "Warangal":      { phase: 3, rank: 11, score: 14, why: "Big city rooftop potential; feeder demo villages planned (2025)." },
+      "Suryapet":      { phase: 3, rank: 12, score: 13, why: "Irrigation-heavy; farmer clubs & DISCOM KUSUM awareness already running." },
+      "Kamareddy":     { phase: 3, rank: 13, score: 13, why: "GHI ~5.45; ag pump focus; can piggyback on Nizamabad efforts." },
+      "Adilabad":      { phase: 3, rank: 14, score: 12, why: "Large rural spread; frame around replacing diesel pump spend." },
+      "Bhadradri Kothagudem": { phase: 3, rank: 15, score: 12, why: "Tribal schools + livelihood centres; pair with rooftop subsidy." },
+      "Hyderabad":     { phase: 0, rank: "-", score: "-", why: "Excellent for pure rooftop drives (RWAs, schools, colleges, hospitals) using the National Rooftop Portal subsidy (40% for 1–3 kW, 20% for 3–10 kW). Not a PM-KUSUM showcase, but great for fast PR-friendly wins." },
+      "Medchal":       { phase: 0, rank: "-", score: "-", why: "See Hyderabad: urban rooftop drive; can be slotted anytime for media-friendly wins." }
+    };
+
+    function phaseColor(phase) {
+      if (phase === 1) return "#fde68a";   // amber-200
+      if (phase === 2) return "#bae6fd";   // sky-200
+      if (phase === 3) return "#bbf7d0";   // emerald-200
+      return "#ddd6fe";                   // indigo-200 (special/urban)
+    }
+    function phaseBorder(phase) {
+      if (phase === 1) return "#f59e42";
+      if (phase === 2) return "#38bdf8";
+      if (phase === 3) return "#34d399";
+      return "#6366f1";
+    }
+
+    const telanganaGeoJSON = {
+      "type": "FeatureCollection",
+      "features": [
+        { "type": "Feature", "properties": { "name": "Adilabad" }, "geometry": { "type": "Polygon", "coordinates": [[[78.2, 19.5], [79.2, 19.5], [79.2, 20.0], [78.2, 20.0], [78.2, 19.5]]] } },
+        { "type": "Feature", "properties": { "name": "Bhadradri Kothagudem" }, "geometry": { "type": "Polygon", "coordinates": [[[80.5, 17.5], [81.5, 17.5], [81.5, 18.0], [80.5, 18.0], [80.5, 17.5]]] } },
+        { "type": "Feature", "properties": { "name": "Hyderabad" }, "geometry": { "type": "Polygon", "coordinates": [[[78.4, 17.3], [78.6, 17.3], [78.6, 17.5], [78.4, 17.5], [78.4, 17.3]]] } },
+        { "type": "Feature", "properties": { "name": "Kamareddy" }, "geometry": { "type": "Polygon", "coordinates": [[[78.1, 18.2], [78.6, 18.2], [78.6, 18.7], [78.1, 18.7], [78.1, 18.2]]] } },
+        { "type": "Feature", "properties": { "name": "Karimnagar" }, "geometry": { "type": "Polygon", "coordinates": [[[79.0, 18.3], [79.5, 18.3], [79.5, 18.8], [79.0, 18.8], [79.0, 18.3]]] } },
+        { "type": "Feature", "properties": { "name": "Khammam" }, "geometry": { "type": "Polygon", "coordinates": [[[80.0, 17.0], [80.5, 17.0], [80.5, 17.5], [80.0, 17.5], [80.0, 17.0]]] } },
+        { "type": "Feature", "properties": { "name": "Mahabubnagar" }, "geometry": { "type": "Polygon", "coordinates": [[[77.8, 16.5], [78.3, 16.5], [78.3, 17.0], [77.8, 17.0], [77.8, 16.5]]] } },
+        { "type": "Feature", "properties": { "name": "Medchal" }, "geometry": { "type": "Polygon", "coordinates": [[[78.4, 17.5], [78.6, 17.5], [78.6, 17.7], [78.4, 17.7], [78.4, 17.5]]] } },
+        { "type": "Feature", "properties": { "name": "Nagarkurnool" }, "geometry": { "type": "Polygon", "coordinates": [[[78.2, 16.2], [78.7, 16.2], [78.7, 16.7], [78.2, 16.7], [78.2, 16.2]]] } },
+        { "type": "Feature", "properties": { "name": "Nalgonda" }, "geometry": { "type": "Polygon", "coordinates": [[[79.0, 16.8], [79.5, 16.8], [79.5, 17.3], [79.0, 17.3], [79.0, 16.8]]] } },
+        { "type": "Feature", "properties": { "name": "Nizamabad" }, "geometry": { "type": "Polygon", "coordinates": [[[77.9, 18.5], [78.4, 18.5], [78.4, 19.0], [77.9, 19.0], [77.9, 18.5]]] } },
+        { "type": "Feature", "properties": { "name": "Ranga Reddy" }, "geometry": { "type": "Polygon", "coordinates": [[[78.1, 17.0], [78.6, 17.0], [78.6, 17.5], [78.1, 17.5], [78.1, 17.0]]] } },
+        { "type": "Feature", "properties": { "name": "Sangareddy" }, "geometry": { "type": "Polygon", "coordinates": [[[77.8, 17.5], [78.3, 17.5], [78.3, 18.0], [77.8, 18.0], [77.8, 17.5]]] } },
+        { "type": "Feature", "properties": { "name": "Suryapet" }, "geometry": { "type": "Polygon", "coordinates": [[[79.5, 17.0], [80.0, 17.0], [80.0, 17.5], [79.5, 17.5], [79.5, 17.0]]] } },
+        { "type": "Feature", "properties": { "name": "Vikarabad" }, "geometry": { "type": "Polygon", "coordinates": [[[77.6, 17.2], [78.1, 17.2], [78.1, 17.7], [77.6, 17.7], [77.6, 17.2]]] } },
+        { "type": "Feature", "properties": { "name": "Wanaparthy" }, "geometry": { "type": "Polygon", "coordinates": [[[77.8, 16.2], [78.3, 16.2], [78.3, 16.5], [77.8, 16.5], [77.8, 16.2]]] } },
+        { "type": "Feature", "properties": { "name": "Warangal" }, "geometry": { "type": "Polygon", "coordinates": [[[79.5, 17.8], [80.0, 17.8], [80.0, 18.3], [79.5, 18.3], [79.5, 17.8]]] } }
+      ]
+    };
+
+    function initRoadmapMap() {
+        const mapContainer = document.getElementById('map');
+        if (mapContainer && !mapContainer._leaflet_id) {
+            const map = L.map('map').setView([17.9, 79.0], 7);
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 11,
+                attribution: '© OpenStreetMap'
+            }).addTo(map);
+
+            L.geoJSON(telanganaGeoJSON, {
+                style: function(feature) {
+                    const name = feature.properties.name;
+                    const data = districtData[name];
+                    if (!data) return { color: "#aaa", fillColor: "#eee", fillOpacity: 0.5, weight: 2 };
+                    return {
+                        color: phaseBorder(data.phase),
+                        fillColor: phaseColor(data.phase),
+                        fillOpacity: 0.7,
+                        weight: 2
+                    };
+                },
+                onEachFeature: function(feature, layer) {
+                    const name = feature.properties.name;
+                    const data = districtData[name];
+                    if (!data) {
+                        layer.bindPopup(`<b>${name}</b><br>Not ranked in roadmap.`);
+                        return;
+                    }
+                    layer.bindPopup(`
+                        <div class="font-bold text-lg mb-1">${name}</div>
+                        <div class="text-xs mb-1"><b>Phase:</b> ${data.phase === 0 ? 'Special (Urban)' : data.phase}</div>
+                        <div class="text-xs mb-1"><b>Rank:</b> ${data.rank} &nbsp; <b>Score:</b> ${data.score}</div>
+                        <div class="text-xs mb-1"><b>Why:</b> ${data.why}</div>
+                    `);
+                    layer.on('mouseover', function() { layer.setStyle({ fillOpacity: 0.95 }); });
+                    layer.on('mouseout', function() { layer.setStyle({ fillOpacity: 0.7 }); });
+                }
+            }).addTo(map);
+
+            const legend = L.control({position: 'bottomright'});
+            legend.onAdd = function () {
+                const div = L.DomUtil.create('div', 'bg-white p-2 rounded shadow map-legend');
+                div.innerHTML = `
+                    <b>Phase Color Key</b><br>
+                    <span style="background:#fde68a;display:inline-block;width:14px;height:14px;border-radius:7px;margin-right:4px;"></span> Phase 1<br>
+                    <span style="background:#bae6fd;display:inline-block;width:14px;height:14px;border-radius:7px;margin-right:4px;"></span> Phase 2<br>
+                    <span style="background:#bbf7d0;display:inline-block;width:14px;height:14px;border-radius:7px;margin-right:4px;"></span> Phase 3<br>
+                    <span style="background:#ddd6fe;display:inline-block;width:14px;height:14px;border-radius:7px;margin-right:4px;"></span> Urban/Special
+                `;
+                return div;
+            };
+            legend.addTo(map);
+        }
+    }
+    
+    // --- Main Site Interactivity ---
+    document.addEventListener('DOMContentLoaded', () => {
+        const navTriggers = document.querySelectorAll('.nav-trigger');
+        const pages = document.querySelectorAll('.page');
+        const navLinks = document.querySelectorAll('.nav-link');
+        const mobileMenuButton = document.getElementById('mobile-menu-button');
+        const mobileMenu = document.getElementById('mobile-menu');
+        const hamburgerIcon = document.getElementById('hamburger-icon');
+        const closeIcon = document.getElementById('close-icon');
+
+        function showPage(targetId) {
+            pages.forEach(page => page.classList.remove('active'));
+            const targetPage = document.querySelector(targetId);
+            if (targetPage) {
+                targetPage.classList.add('active');
+            }
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href') === targetId) {
+                    link.classList.add('active');
+                }
+            });
+
+            if (!mobileMenu.classList.contains('hidden')) {
+                mobileMenu.classList.add('hidden');
+                hamburgerIcon.classList.remove('hidden');
+                closeIcon.classList.add('hidden');
+            }
+
+            if (targetId === '#roadmap') {
+                setTimeout(initRoadmapMap, 50);
+            }
+
+            window.scrollTo(0, 0);
+        }
+
+        navTriggers.forEach(trigger => {
+            trigger.addEventListener('click', (e) => {
+                e.preventDefault();
+                showPage(trigger.getAttribute('href'));
+            });
+        });
+
+        mobileMenuButton.addEventListener('click', () => {
+            mobileMenu.classList.toggle('hidden');
+            hamburgerIcon.classList.toggle('hidden');
+            closeIcon.classList.toggle('hidden');
+        });
+
+        const statsSection = document.getElementById('stats-section');
+        const stats = [
+            document.getElementById('stat-students'),
+            document.getElementById('stat-workshops'),
+            document.getElementById('stat-kits')
+        ];
+
+        const animateStat = (el) => {
+            const target = +el.getAttribute('data-target');
+            let current = 0;
+            const increment = target / 100;
+            
+            const updateCounter = () => {
+                if (current < target) {
+                    current += increment;
+                    el.innerText = Math.ceil(current);
+                    requestAnimationFrame(updateCounter);
+                } else {
+                    el.innerText = target;
+                }
+            };
+            updateCounter();
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    stats.forEach(animateStat);
+                    observer.unobserve(statsSection);
+                }
+            });
+        }, { threshold: 0.5 });
+
+        if(statsSection) {
+            observer.observe(statsSection);
+        }
+
+        const testimonials = [
+            { quote: "The solar workshop was incredibly insightful. I finally understand how solar panels work and the benefits for my community.", author: "Priya S., Teacher" },
+            { quote: "Sun Lab's hands-on kit made learning about renewable energy fun and engaging for my students. A fantastic resource!", author: "Anil Kumar, School Principal" },
+            { quote: "A brilliant initiative by these students. They are truly paving the way for a greener tomorrow in Telangana.", author: "R. Sharma, Community Leader" }
+        ];
+        let currentTestimonialIndex = 0;
+        const carouselContainer = document.getElementById('testimonial-carousel');
+        const prevBtn = document.getElementById('prev-testimonial');
+        const nextBtn = document.getElementById('next-testimonial');
+        let testimonialInterval;
+
+        function showTestimonial(index) {
+            const testimonial = testimonials[index];
+            if (carouselContainer) {
+                carouselContainer.style.opacity = '0';
+                setTimeout(() => {
+                    carouselContainer.innerHTML = `<p class="text-lg italic text-slate-600">"${testimonial.quote}"</p><p class="mt-4 font-semibold text-slate-800">- ${testimonial.author}</p>`;
+                    carouselContainer.style.opacity = '1';
+                }, 500);
+            }
+        }
+
+        function nextTestimonial() {
+            currentTestimonialIndex = (currentTestimonialIndex + 1) % testimonials.length;
+            showTestimonial(currentTestimonialIndex);
+        }
+        
+        function prevTestimonial() {
+            currentTestimonialIndex = (currentTestimonialIndex - 1 + testimonials.length) % testimonials.length;
+            showTestimonial(currentTestimonialIndex);
+        }
+
+        function startCarousel() {
+            testimonialInterval = setInterval(nextTestimonial, 5000);
+        }
+
+        function stopCarousel() {
+            clearInterval(testimonialInterval);
+        }
+
+        if (prevBtn && nextBtn) {
+            prevBtn.addEventListener('click', () => { prevTestimonial(); stopCarousel(); startCarousel(); });
+            nextBtn.addEventListener('click', () => { nextTestimonial(); stopCarousel(); startCarousel(); });
+            showTestimonial(0);
+            startCarousel();
+        }
+
+        document.getElementById('copyright-year').textContent = new Date().getFullYear();
+        
+        const learnContent = { 
+            "solar-basics": { title: "Solar Basics 101", video: `<iframe class="w-full h-56 rounded-lg" src="https://www.youtube.com/embed/Xcq8RaSz5MA" frameborder="0" allowfullscreen></iframe>`, content: `<p>Solar energy is energy from the sun converted into thermal or electrical energy. Solar panels work by converting sunlight into electricity using the photovoltaic effect.</p>`, quiz: { question: "What effect do solar panels use to generate electricity?", options: ["Photosynthesis", "Photovoltaic effect", "Thermal conduction", "Electrolysis"], answer: 1 } }, 
+            "solar-tech": { title: "Types of Solar Tech", video: `<iframe class="w-full h-56 rounded-lg" src="https://www.youtube.com/embed/HSVZsUaoubo" frameborder="0" allowfullscreen></iframe>`, content: `<ul class="list-disc ml-5"><li><b>Photovoltaic (PV):</b> Converts sunlight into electricity directly.</li><li><b>Concentrated Solar Power (CSP):</b> Uses mirrors to concentrate sunlight to produce steam for turbines.</li><li><b>Solar Thermal:</b> Heats water for direct use (e.g., solar water heaters).</li></ul>`, quiz: { question: "Which technology uses mirrors to focus sunlight?", options: ["Photovoltaic", "CSP", "Solar Thermal", "Biomass"], answer: 1 } }, 
+            "env-impact": {
+                title: "Environmental Impact",
+                video: `<iframe class="w-full h-56 rounded-lg" src="https://www.youtube.com/embed/_O8CzC7gUAg" frameborder="0" allowfullscreen></iframe>`,
+                content: `
+                <p>Solar energy reduces reliance on fossil fuels, lowers greenhouse gas emissions, and contributes to a healthier planet.</p>
+                <div class="overflow-x-auto my-4">
+                  <table class="min-w-full text-sm border border-slate-200 rounded-lg">
+                    <thead>
+                      <tr class="bg-emerald-50 text-slate-800">
+                        <th class="py-2 px-4 font-bold border-b border-slate-200">Feature</th>
+                        <th class="py-2 px-4 font-bold border-b border-slate-200">Solar Energy ☀️</th>
+                        <th class="py-2 px-4 font-bold border-b border-slate-200">Coal 🏭</th>
+                        <th class="py-2 px-4 font-bold border-b border-slate-200">Natural Gas 🔥</th>
+                        <th class="py-2 px-4 font-bold border-b border-slate-200">Hydro 💧</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td class="py-2 px-4 border-b border-slate-200 font-semibold">CO<sub>2</sub> Emissions</td>
+                        <td class="py-2 px-4 border-b border-slate-200 text-green-700 font-bold">🌱 None</td>
+                        <td class="py-2 px-4 border-b border-slate-200 text-red-700 font-bold">🔴 Very High</td>
+                        <td class="py-2 px-4 border-b border-slate-200 text-orange-500 font-bold">🟠 Medium</td>
+                        <td class="py-2 px-4 border-b border-slate-200 text-green-700 font-bold">🌱 None</td>
+                      </tr>
+                      <tr>
+                        <td class="py-2 px-4 border-b border-slate-200 font-semibold">Air Pollution</td>
+                        <td class="py-2 px-4 border-b border-slate-200 text-green-700 font-bold">🌟 None</td>
+                        <td class="py-2 px-4 border-b border-slate-200 text-red-700 font-bold">🔴 High</td>
+                        <td class="py-2 px-4 border-b border-slate-200 text-orange-500 font-bold">🟠 Medium</td>
+                        <td class="py-2 px-4 border-b border-slate-200 text-green-700 font-bold">🌟 None</td>
+                      </tr>
+                      <tr>
+                        <td class="py-2 px-4 border-b border-slate-200 font-semibold">Water Usage</td>
+                        <td class="py-2 px-4 border-b border-slate-200">💧 Low</td>
+                        <td class="py-2 px-4 border-b border-slate-200">💧 High</td>
+                        <td class="py-2 px-4 border-b border-slate-200">💧 High</td>
+                        <td class="py-2 px-4 border-b border-slate-200">💧 Highest</td>
+                      </tr>
+                      <tr>
+                        <td class="py-2 px-4 border-b border-slate-200 font-semibold">Land Impact</td>
+                        <td class="py-2 px-4 border-b border-slate-200">🌻 Medium (rooftops best!)</td>
+                        <td class="py-2 px-4 border-b border-slate-200">⛏️ Mining & waste</td>
+                        <td class="py-2 px-4 border-b border-slate-200">⛏️ Extraction</td>
+                        <td class="py-2 px-4 border-b border-slate-200">🏞️ Dams affect rivers</td>
+                      </tr>
+                      <tr>
+                        <td class="py-2 px-4 font-semibold">Renewable?</td>
+                        <td class="py-2 px-4 font-bold text-emerald-600">✅ Yes</td>
+                        <td class="py-2 px-4 font-bold text-red-600">❌ No</td>
+                        <td class="py-2 px-4 font-bold text-red-600">❌ No</td>
+                        <td class="py-2 px-4 font-bold text-emerald-600">✅ Yes</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              `,
+                quiz: {
+                    question: "What is one main environmental benefit of solar energy?",
+                    options: ["Increases CO2", "Reduces greenhouse gas emissions", "Uses more water", "Causes smog"],
+                    answer: 1
+                }
+            },
+            "diy-projects": { title: "DIY Solar Projects", video: `<iframe class="w-full h-56 rounded-lg" src="https://www.youtube.com/embed/1kUE0BZtTRc" frameborder="0" allowfullscreen></iframe>`, content: `<ul class="list-disc ml-5"><li>Build a solar phone charger</li><li>Create a solar-powered toy car</li><li>Simple solar oven for cooking</li></ul>`, quiz: { question: "Which project can you build with a small solar panel?", options: ["Windmill", "Solar-powered car", "Hydro dam", "Nuclear reactor"], answer: 1 } }, 
+            "solar-powerbank": {
+              title: "DIY Solar Power Bank",
+              video: `<iframe class="w-full h-56 rounded-lg" src="https://www.youtube.com/embed/9xKq0I3pVXE" frameborder="0" allowfullscreen></iframe>`,
+              content: `
+                <ul class="list-disc ml-5">
+                  <li><b>Materials:</b> Small solar panel (6V, ~1W), rechargeable power bank circuit, 18650 battery, USB output module, soldering kit, enclosure box.</li>
+                  <li>Connect the solar panel to the charging input of the power bank circuit (with polarity correct).</li>
+                  <li>Place battery and circuit inside a box, mount panel on top.</li>
+                  <li>Test under sunlight and use the USB port to charge your phone!</li>
+                </ul>
+                <p class="mt-2 text-slate-600">Tip: Use a charge-protected battery circuit for safety. Always supervise when building electronics.</p>
+                <a class="text-amber-600 underline" href="https://www.youtube.com/watch?v=9xKq0I3pVXE" target="_blank">Watch Build Tutorial Video</a>
+              `,
+              quiz: {
+                question: "What is stored in the battery of your solar power bank?",
+                options: ["Water", "Electricity from sunlight", "Heat", "Wind energy"],
+                answer: 1
+              }
+            },
+            "solar-economics": { title: "Solar Economics", video: `<iframe class="w-full h-56 rounded-lg" src="https://www.youtube.com/embed/7Rj5H0k4l4c" frameborder="0" allowfullscreen></iframe>`, content: `<p>Solar installations have upfront costs but offer savings over time. Incentives and subsidies can reduce payback period.</p>`, quiz: { question: "What financial benefit does solar provide?", options: ["Increases bills", "No change", "Reduces energy costs", "Increases taxes"], answer: 2 } }, 
+            "future-solar": { title: "The Future of Solar", video: `<iframe class="w-full h-56 rounded-lg" src="https://www.youtube.com/embed/I3wJjHzC1Rc" frameborder="0" allowfullscreen></iframe>`, content: `<p>Research in perovskites, energy storage, and smart grids will make solar more efficient and widespread in the coming years.</p>`, quiz: { question: "What is a new material being researched for solar panels?", options: ["Steel", "Perovskites", "Plastic", "Iron oxide"], answer: 1 } } 
+        };
+        const learnCards = document.querySelectorAll('.learn-card');
+        const learnModal = document.getElementById('learn-modal');
+        const learnModalTitle = document.getElementById('learn-modal-title');
+        const learnModalVideo = document.getElementById('learn-modal-video');
+        const learnModalContent = document.getElementById('learn-modal-content');
+        const learnModalQuiz = document.getElementById('learn-modal-quiz');
+        const learnModalCompleted = document.getElementById('learn-modal-completed-badge');
+        learnCards.forEach(card => { card.addEventListener('click', function() { const topic = this.getAttribute('data-learn'); const data = learnContent[topic]; learnModalTitle.innerText = data.title; learnModalVideo.innerHTML = data.video; learnModalContent.innerHTML = data.content; learnModalQuiz.innerHTML = `<div><p class="font-semibold mb-2">${data.quiz.question}</p>${data.quiz.options.map((opt, i) => `<button class="quiz-opt px-3 py-1 mb-1 mr-2 rounded bg-slate-100 hover:bg-amber-200" data-idx="${i}">${opt}</button>`).join("")}<div id="quiz-feedback" class="mt-2 font-bold"></div></div>`; learnModalQuiz.querySelectorAll('.quiz-opt').forEach(btn => { btn.onclick = function() { const idx = Number(this.getAttribute('data-idx')); const feedback = document.getElementById('quiz-feedback'); if (idx === data.quiz.answer) { feedback.innerText = "Correct!"; feedback.className = "mt-2 font-bold text-green-700"; localStorage.setItem(`learn-completed-${topic}`, 'true'); learnModalCompleted.classList.remove('hidden'); document.getElementById('badge-' + topic).classList.remove('hidden'); } else { feedback.innerText = "Try again!"; feedback.className = "mt-2 font-bold text-red-600"; } } }); if(localStorage.getItem(`learn-completed-${topic}`)==='true') { learnModalCompleted.classList.remove('hidden'); document.getElementById('badge-' + topic).classList.remove('hidden'); } else { learnModalCompleted.classList.add('hidden'); } learnModal.classList.remove('hidden'); }); });
+        document.getElementById('close-learn-modal').onclick = () => { learnModal.classList.add('hidden'); learnModalCompleted.classList.add('hidden'); };
+        learnModal.addEventListener('click', function(e) { if(e.target === learnModal) { learnModal.classList.add('hidden'); } });
+        Object.keys(learnContent).forEach(key => { if(localStorage.getItem(`learn-completed-${key}`)==='true') { document.getElementById('badge-' + key).classList.remove('hidden'); } });
+
+        const programContent = { "workshops": { title: "Solar Innovators Workshops", video: `<iframe class="w-full h-56 rounded-lg" src="https://www.youtube.com/embed/5bC7eY1pMGU" frameborder="0" allowfullscreen></iframe>`, content: `<p>Our workshops are designed for students of all ages. Learn to build solar-powered devices like phone chargers or toy cars, and get hands-on with renewable energy!</p><ul class="list-disc ml-5"><li>STEM-focused</li><li>All materials provided</li><li>Expert mentors</li></ul><a href="mailto:zade06079@gmail.com?subject=Workshop%20Schedule%20Request" class="text-amber-600 hover:underline">Request a schedule</a>` }, "energy-fairs": { title: "Energy Fairs for All", video: `<iframe class="w-full h-56 rounded-lg" src="https://www.youtube.com/embed/rz1tK0vZ5Ks" frameborder="0" allowfullscreen></iframe>`, content: `<p>Join our colorful, interactive energy fairs! Perfect for families and communities, with live demos, expert talks, and fun experiments.</p><ul class="list-disc ml-5"><li>Solar-powered games</li><li>Ask a scientist</li><li>Local partners</li></ul><a href="mailto:zade06079@gmail.com?subject=Energy%20Fair%20Inquiry" class="text-amber-600 hover:underline">Find a fair</a>` }, "educator-kits": { title: '"Sun-in-a-Box" Educator Kits', video: `<iframe class="w-full h-56 rounded-lg" src="https://www.youtube.com/embed/9u0EL_u4nvw" frameborder="0" allowfullscreen></iframe>`, content: `<p>Teachers: bring solar to your classroom! Our kits include lesson plans, panels, and support for integrating solar science.</p><ul class="list-disc ml-5"><li>Easy to teach</li><li>Reusable materials</li><li>Aligned with curriculum</li></ul><a href="mailto:zade06079@gmail.com?subject=Educator%20Kit%20Request" class="text-amber-600 hover:underline">Request a kit</a>` } };
+        const programCards = document.querySelectorAll('.program-card');
+        const programModal = document.getElementById('program-modal');
+        const programModalTitle = document.getElementById('program-modal-title');
+        const programModalVideo = document.getElementById('program-modal-video');
+        const programModalContent = document.getElementById('program-modal-content');
+        programCards.forEach(card => { card.addEventListener('click', function() { const prog = this.getAttribute('data-program'); const data = programContent[prog]; programModalTitle.innerText = data.title; programModalVideo.innerHTML = data.video; programModalContent.innerHTML = data.content; programModal.classList.remove('hidden'); }); });
+        document.getElementById('close-program-modal').onclick = () => { programModal.classList.add('hidden'); };
+        programModal.addEventListener('click', function(e) { if(e.target === programModal) { programModal.classList.add('hidden'); } });
+    });
+
+    function toggleScheme(cardId) { const body = document.getElementById("body-" + cardId); const chevron = document.getElementById("chevron-" + cardId); if (body.classList.contains("hidden")) { body.classList.remove("hidden"); chevron.style.transform = "rotate(180deg)"; } else { body.classList.add("hidden"); chevron.style.transform = ""; } }
+    function openVideoModal(url) { document.getElementById('video-modal').classList.remove('hidden'); document.getElementById('video-modal').classList.add('flex'); document.getElementById('video-iframe').src = url + "?autoplay=1&rel=0"; }
+    function closeVideoModal() { document.getElementById('video-modal').classList.add('hidden'); document.getElementById('video-modal').classList.remove('flex'); document.getElementById('video-iframe').src = ""; }
+</script>
+</body>
+</html>
